@@ -257,6 +257,32 @@ check('moon: the outlook\'s current night matches the main card; later nights us
   assert.strictEqual(m.stars.outlook[1].moon.pct, mid);
 });
 
+// ---- Starship launch card ----
+check('launch: picks the next Starship within 14 days and formats it in the city\'s time', () => {
+  const now = at('2026-12-20T19:00:00Z');
+  const res = [
+    { name: 'Falcon 9 Block 5 | Starlink', net: '2026-12-21T00:00:00Z', rocket: { configuration: { full_name: 'Falcon 9 Block 5' } } },
+    { name: 'Starship | Flight 13', net: '2027-01-30T00:30:00Z', rocket: { configuration: { full_name: 'Starship' } } },
+    { name: 'Starship | Flight 12', net: '2026-12-24T00:30:00Z', status: { abbrev: 'Go' }, rocket: { configuration: { full_name: 'Starship' } },
+      pad: { location: { name: 'SpaceX Starbase, TX, USA' } }, vid_urls: [{ priority: 10, url: 'https://x.com/SpaceX' }, { priority: 1, url: 'https://www.spacex.com/launches/starship-flight-12/' }] }
+  ];
+  const l = L.pickStarship(res, now);
+  assert.strictEqual(l.name, 'Starship | Flight 12');
+  const x = L.launchInfo(l, now, TZ);
+  assert.strictEqual(x.title, 'Starship Flight 12');
+  assert.strictEqual(x.site, 'Starbase, TX');
+  assert.strictEqual(x.when, 'Wed Dec 23 · 6:30 pm');
+  assert.strictEqual(x.countdown, '3d 05h');
+  assert.strictEqual(x.status, 'go');
+  assert.strictEqual(x.host, 'spacex.com');
+  assert.ok(x.url.endsWith('starship-flight-12/'));
+  assert.strictEqual(L.launchInfo(l, at('2026-12-23T22:13:00Z'), TZ).countdown, '2h 17m');
+  assert.strictEqual(L.launchInfo(l, at('2026-12-24T00:13:00Z'), TZ).countdown, '17 min');
+  assert.strictEqual(L.launchInfo(l, at('2026-12-24T00:40:00Z'), TZ).countdown, 'Live now');
+  assert.strictEqual(L.pickStarship(res, at('2026-12-24T03:00:00Z')), null, 'gone 2 h after, next one too far out');
+  assert.strictEqual(L.launchInfo({ ...l, status: { abbrev: 'TBD' }, vid_urls: [] }, now, TZ).url, 'https://www.spacex.com/launches/');
+});
+
 // ---- share text ----
 check('share text: next Great window, else best, else none', () => {
   const w = (kind, score, text, extra = {}) => ({ kind, start: at('2026-10-24T10:00:00Z'), when: kind === 'tonight' ? '7:05 pm – 1 am' : '4:30 – 6:10 am', cloud: 5, verdict: { score, text }, ...extra });

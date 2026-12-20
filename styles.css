@@ -359,6 +359,31 @@ a { color: var(--rain); }
 .win-col .pc { font-size: 16px; font-weight: 700; }
 .win-col .na { color: var(--muted); }
 .stars-detail { display: none; }
+/* Next Starship launch: whole card opens the webcast. */
+.launch { color: inherit; text-decoration: none; gap: 12px; -webkit-tap-highlight-color: transparent; }
+.launch:active { opacity: .8; }
+.launch .row { display: flex; align-items: center; gap: 12px; }
+.launch .ic { color: var(--star-icon); display: flex; flex: none; }
+.launch .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.launch .n { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.launch .s { font-size: 13px; color: var(--muted); }
+.launch .chip { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; color: var(--muted); background: color-mix(in srgb, var(--muted) 16%, transparent); }
+.launch .chip.go { color: var(--good); background: var(--good-bg); }
+.launch .cd { flex: none; text-align: right; display: flex; flex-direction: column; gap: 2px; }
+.launch .cd .k { font-size: 12px; color: var(--muted); }
+.launch .cd .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.launch.live .cd .v { color: var(--good); }
+.launch .watch { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--rain); padding-top: 10px; background: var(--divider-fade) top / 100% 1px no-repeat; }
+.slot.launch-land { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .slot.launch-port { display: none; }
+  .slot.launch-land { display: block; }
+  .launch { padding: 10px 14px; gap: 0; }
+  .launch .watch { display: none; }
+  .launch .ic svg { width: 24px; height: 24px; }
+  .col-a.has-launch .stars-detail { display: none; }
+  .col-a.has-launch .stars.compact { gap: 0; }
+}
 /* Next 6 days, back: evening stars per day, same columns as the front. */
 .stars-eve { align-items: start; margin-block: auto; } /* row centred in the card; columns don't stretch */
 .stars-eve .md { border-radius: 10px; padding: 8px 0; }
