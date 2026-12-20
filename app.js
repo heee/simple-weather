@@ -577,11 +577,11 @@ ${state.failed.has(place.id) && rec ? '<div class="note" role="status">Couldn’
     if (!l) return '';
     const x = L.launchInfo(l, Date.now(), m.tz);
     return `<a class="card glass launch${x.live ? ' live' : ''}" href="${esc(x.url)}" target="_blank" rel="noopener"
-  aria-label="${esc(`${x.title}, ${x.statusText}, ${x.when}${x.site ? ', ' + x.site : ''}. ${x.live ? 'Live now.' : 'Launch in ' + x.countdown + '.'} Watch live on ${x.host}`)}">
+  aria-label="${esc(`${x.title}, ${x.label}, ${x.when}${x.site ? ', ' + x.site : ''}. ${x.live ? 'Live now.' : 'Launch in ' + x.countdown + '.'} Watch live on ${x.host}`)}">
   <div class="row">
     <span class="ic" aria-hidden="true"><img src="img/starship.webp" width="44" height="44" alt=""></span>
-    <div class="mid"><span class="n">${esc(x.title)}<span class="chip ${x.status}">${x.statusText}</span></span><span class="s">${esc(x.when)}${x.site ? ` · <span class="nw">${esc(x.site)}</span>` : ''}</span></div>
-    <div class="cd"><span class="k">${x.label}</span><span class="v">${esc(x.countdown)}</span></div>
+    <div class="mid"><span class="n">${esc(x.title)}</span><span class="s">${esc(x.when)}${x.site ? ` · <span class="nw">${esc(x.site)}</span>` : ''}</span></div>
+    <div class="cd"><span class="k ${x.status}">${esc(x.label)}</span><span class="v">${esc(x.countdown)}</span></div>
   </div>
   <span class="watch">${icon('play', 14, 0)}Watch live on ${esc(x.host)}</span>
 </a>`;

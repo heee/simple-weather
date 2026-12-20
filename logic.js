@@ -529,10 +529,11 @@
   function launchInfo(l, now, tz) {
     const t = Date.parse(l.net), left = t - now;
     const part = String(l.name || '').split('|').pop().trim();
-    const title = /starship/i.test(part) ? part : 'Starship ' + part;
+    const flight = part.match(/flight\s*(\d+)/i);
+    const title = flight ? 'Starship Flight ' + flight[1] : /starship/i.test(part) ? part : 'Starship ' + part;
     const site = String((l.pad && l.pad.location && l.pad.location.name) || '').replace(/^SpaceX\s+/i, '').replace(/,\s*(USA|United States)$/i, '').trim();
     const st = String((l.status && l.status.abbrev) || '').toUpperCase();
-    const status = st === 'GO' ? 'go' : st === 'SUCCESS' || st === 'FAILURE' || st === 'PARTIAL FAILURE' ? 'done' : 'tbd';
+    const status = st === 'GO' ? 'go' : st === 'SUCCESS' || st === 'FAILURE' || st === 'PARTIAL FAILURE' ? 'done' : st === 'IN FLIGHT' ? 'flight' : st === 'HOLD' ? 'hold' : 'tbd';
     const vids = (l.vid_urls || l.vidURLs || []).filter(v => v && v.url).sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
     const url = vids.length ? vids[0].url : 'https://www.spacex.com/launches/';
     let host = 'spacex.com'; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* keep */ }
@@ -540,9 +541,13 @@
     const d = Math.floor(left / (24 * HOUR)), h = Math.floor(left / HOUR) % 24, mi = Math.max(0, Math.ceil(left / MIN) % 60);
     const countdown = live ? 'Live now' : left >= 24 * HOUR ? `${d}d ${String(h).padStart(2, '0')}h`
       : left >= HOUR ? `${Math.floor(left / HOUR)}h ${String(Math.floor(left / MIN) % 60).padStart(2, '0')}m` : `${Math.max(1, Math.ceil(left / MIN))} min`;
-    const p = parts(t, tz), date = `${p.wd} ${monthDay(t, tz)}`;
-    return { title, site, status, statusText: status === 'go' ? 'Go' : 'TBD', url, host, live, countdown,
-      when: `${date} · ${time(t, tz)}`, label: live ? 'Live now' : 'Launch in' };
+    const p = parts(t, tz), date = monthDay(t, tz) === monthDay(now, tz) ? 'Today' : `${p.wd} ${monthDay(t, tz)}`;
+    // One status line above the countdown: confirmation before liftoff, mission clock after.
+    const since = Math.max(0, Math.floor(-left / MIN));
+    const label = st === 'SUCCESS' ? 'Success' : st === 'FAILURE' || st === 'PARTIAL FAILURE' ? 'Mission ended'
+      : live ? (since >= 60 ? `T+ ${Math.floor(since / 60)}h ${String(since % 60).padStart(2, '0')}m` : `T+ ${since} min`)
+      : status === 'go' ? 'Go for launch' : status === 'hold' ? 'On hold' : 'Date tentative';
+    return { title, site, status, url, host, live, countdown, label, when: `${date} · ${time(t, tz)}` };
   }
 
   root.SWLogic = { pickStarship, launchInfo, nextPhases, slotMarks, shareText, placeQueries, placeMatches, rankPlaces, build, parts, time, span, group, sunPhase, skyScene, label, iconName, compass, phaseName, verdict, cloudClass, hazeClass, moonEvents };

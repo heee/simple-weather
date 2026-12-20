@@ -278,7 +278,15 @@ check('launch: picks the next Starship within 14 days and formats it in the city
   assert.ok(x.url.endsWith('starship-flight-12/'));
   assert.strictEqual(L.launchInfo(l, at('2026-12-23T22:13:00Z'), TZ).countdown, '2h 17m');
   assert.strictEqual(L.launchInfo(l, at('2026-12-24T00:13:00Z'), TZ).countdown, '17 min');
-  assert.strictEqual(L.launchInfo(l, at('2026-12-24T00:40:00Z'), TZ).countdown, 'Live now');
+  assert.strictEqual(x.label, 'Go for launch');
+  const lv = L.launchInfo(l, at('2026-12-24T00:42:00Z'), TZ);
+  assert.strictEqual(lv.countdown, 'Live now');
+  assert.strictEqual(lv.label, 'T+ 12 min');
+  assert.strictEqual(lv.when, 'Today · 6:30 pm', 'today shows "Today", not the date');
+  assert.strictEqual(L.launchInfo(l, at('2026-12-24T01:45:00Z'), TZ).label, 'T+ 1h 15m');
+  assert.strictEqual(L.launchInfo({ ...l, status: { abbrev: 'TBD' } }, now, TZ).label, 'Date tentative');
+  assert.strictEqual(L.launchInfo({ ...l, status: { abbrev: 'Success' } }, at('2026-12-24T01:00:00Z'), TZ).label, 'Success');
+  assert.strictEqual(L.launchInfo({ ...l, name: 'Starship | Starlink Group 31-3 (Starship Flight 16)' }, now, TZ).title, 'Starship Flight 16');
   assert.strictEqual(L.pickStarship(res, at('2026-12-24T03:00:00Z')), null, 'gone 2 h after, next one too far out');
   assert.strictEqual(L.launchInfo({ ...l, status: { abbrev: 'TBD' }, vid_urls: [] }, now, TZ).url, 'https://www.spacex.com/launches/');
 });

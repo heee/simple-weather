@@ -369,10 +369,9 @@ a { color: var(--rain); }
 .launch .s { font-size: 13px; color: var(--muted); }
 .launch .s .nw { white-space: nowrap; }
 .launch .ic img { display: block; width: 40px; height: 40px; margin: -2px 0 -2px -4px; }
-.launch .chip { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; color: var(--muted); background: color-mix(in srgb, var(--muted) 16%, transparent); }
-.launch .chip.go { color: var(--good); background: var(--good-bg); }
 .launch .cd { flex: none; text-align: right; display: flex; flex-direction: column; gap: 2px; }
-.launch .cd .k { font-size: 12px; color: var(--muted); }
+.launch .cd .k { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.launch:not(.live) .cd .k.go { color: var(--good); font-weight: 600; }
 .launch .cd .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .launch.live .cd .v { color: var(--good); }
 .launch .watch { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--rain); padding-top: 10px; background: var(--divider-fade) top / 100% 1px no-repeat; }
