@@ -1018,7 +1018,7 @@ ${legend}`;
     renderUnits();
     const only = state.places.length === 1;
     list.innerHTML = state.places.map((p, i) => `<li>
-  <div class="grow"><b>${esc(p.name)}</b><span>${esc(p.region)}</span></div>
+  <button type="button" class="grow go" data-go="${i}" aria-label="Show ${esc(p.name)}${i === state.active ? ' (showing)' : ''}"><b>${esc(p.name)}</b><span>${esc(p.region)}</span></button>
   ${i === 0 ? '<span class="tag">Home</span>' : `<button type="button" class="text-btn" data-home="${i}">Make Home</button>`}
   <button type="button" class="icon-btn del" data-del="${i}" aria-label="Delete ${esc(p.name)}"${only ? ' disabled hidden' : ''}>${icon('trash', 18, 1.8)}</button>
 </li>`).join('');
@@ -1039,6 +1039,16 @@ ${legend}`;
   function savePlaces() { store.set('sw.places', state.places); }
 
   list.addEventListener('click', e => {
+    // Tap a city's name: close Places and jump straight to that city's page.
+    const go = e.target.closest('[data-go]');
+    if (go) {
+      const idx = +go.dataset.go;
+      closePlaces();
+      state.active = idx;
+      pager.querySelectorAll('.page').forEach((p, k) => p.classList.toggle('active', k === idx));
+      requestAnimationFrame(() => pager.scrollTo({ left: idx * pager.clientWidth, behavior: 'smooth' }));
+      return;
+    }
     const home = e.target.closest('[data-home]');
     const del = e.target.closest('[data-del]');
     if (home) {

@@ -116,13 +116,14 @@ a { color: var(--rain); }
   }
 }
 
-/* Upright phone: the cards share any spare height, with their contents centred, so the page fills the screen. */
+/* Upright phone: spread the sections down the screen. Cards keep their natural height (a little roomier);
+   the spare height goes between sections, so the page fills the screen without hollow cards. */
 @media (orientation: portrait) and (max-width: 600px) {
-  .slot > .card-flip, .slot > .stars, .slot > .card { flex-grow: 1; } /* .col/.slot are display: contents upright */
-  .card-flip { display: flex; flex-direction: column; }
-  .card-flip > .flip-inner { flex: 1; grid-template-rows: 1fr; }
-  .face .snaps, .face .week-mini, .face .curve { margin-block: auto; }
-  .stars.compact, .stars.hero { justify-content: center; }
+  .content { justify-content: space-between; }
+  .content > .header { margin-bottom: -4px; }
+  .face .snaps { row-gap: 10px; } .face .snap { gap: 8px; }
+  .week-mini .md { gap: 6px; }
+  .stars.compact { padding-block: 16px; }
 }
 
 .content {
@@ -468,6 +469,8 @@ a { color: var(--rain); }
 .place-list li { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 4px 4px 4px 14px; border-top: 1px solid var(--divider); }
 .place-list li:first-child { border-top: 0; }
 .place-list .grow { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.place-list .go { align-items: flex-start; align-self: stretch; justify-content: center; border: 0; background: transparent; padding: 4px 0; margin: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; }
+.place-list .go:active { opacity: .6; }
 .place-list .grow b { font-size: 16px; font-weight: 600; }
 .place-list .grow span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tag { font-size: 12px; font-weight: 600; color: var(--good); background: var(--good-bg); border-radius: 999px; padding: 3px 9px; margin-right: 10px; }
