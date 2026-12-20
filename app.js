@@ -54,7 +54,6 @@
     sunset: '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 9V4M9.5 6.5L12 9l2.5-2.5M4.9 11.9l1.4 1.4M19.1 11.9l-1.4 1.4"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     chevronRight: '<path d="M9 6l6 6-6 6"/>',
-    rocket: '<path d="M12 2c2.6 2 4 5.2 4 9v5H8v-5c0-3.8 1.4-7 4-9z"/><path d="M8 13l-3 3v3l3-2M16 13l3 3v3l-3-2"/><path d="M10.5 19.5L12 22l1.5-2.5"/><circle cx="12" cy="9" r="1.6"/>',
     play: '<path d="M8 5v14l11-7z" fill="currentColor"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
   };
@@ -580,8 +579,8 @@ ${state.failed.has(place.id) && rec ? '<div class="note" role="status">Couldn’
     return `<a class="card glass launch${x.live ? ' live' : ''}" href="${esc(x.url)}" target="_blank" rel="noopener"
   aria-label="${esc(`${x.title}, ${x.statusText}, ${x.when}${x.site ? ', ' + x.site : ''}. ${x.live ? 'Live now.' : 'Launch in ' + x.countdown + '.'} Watch live on ${x.host}`)}">
   <div class="row">
-    <span class="ic" aria-hidden="true">${icon('rocket', 30, 1.6)}</span>
-    <div class="mid"><span class="n">${esc(x.title)}<span class="chip ${x.status}">${x.statusText}</span></span><span class="s">${esc(x.when)}${x.site ? ' · ' + esc(x.site) : ''}</span></div>
+    <span class="ic" aria-hidden="true"><img src="img/starship.webp" width="44" height="44" alt=""></span>
+    <div class="mid"><span class="n">${esc(x.title)}<span class="chip ${x.status}">${x.statusText}</span></span><span class="s">${esc(x.when)}${x.site ? ` · <span class="nw">${esc(x.site)}</span>` : ''}</span></div>
     <div class="cd"><span class="k">${x.label}</span><span class="v">${esc(x.countdown)}</span></div>
   </div>
   <span class="watch">${icon('play', 14, 0)}Watch live on ${esc(x.host)}</span>
