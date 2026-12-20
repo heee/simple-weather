@@ -120,7 +120,7 @@ a { color: var(--rain); }
     max(16px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
   /* Always 1px taller than the page so it scrolls from the start: when a page first became
      scrollable after a re-render, iOS Safari rebuilt layers and drew a blank screen. */
   min-height: calc(100% + 1px);
@@ -360,7 +360,7 @@ a { color: var(--rain); }
 .win-col .verdict.stack .meter { height: 14px; gap: 2px; }
 .win-col .verdict.stack .meter i { width: 4px; border-radius: 1.5px; }
 .win-col .verdict.stack .meter i:nth-child(1) { height: 5px; } .win-col .verdict.stack .meter i:nth-child(2) { height: 8px; } .win-col .verdict.stack .meter i:nth-child(3) { height: 11px; } .win-col .verdict.stack .meter i:nth-child(4) { height: 14px; }
-.win-col .pc { font-size: 16px; font-weight: 700; }
+.win-col .pc { font-size: 16px; font-weight: 500; }
 .win-col .na { color: var(--muted); }
 .stars-detail { display: none; }
 /* Next Starship launch: whole card opens the webcast. */
@@ -395,7 +395,7 @@ a { color: var(--rain); }
 .stars-eve .md.best { background: var(--good-bg); }
 .stars-eve .verdict.stack { flex-direction: column; gap: 0; height: 30px; justify-content: center; }
 .stars-eve .verdict.stack > span:last-child { display: none; }
-.stars-eve .pc { font-size: 16px; font-weight: 600; }
+.stars-eve .pc { font-size: 16px; font-weight: 500; }
 .stars-eve .mk { display: flex; gap: 3px; height: 12px; color: var(--muted); }
 .stars-eve .mk:empty { display: none; }
 .stars-eve .na { color: var(--muted); padding-top: 20px; }
