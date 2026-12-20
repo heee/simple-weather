@@ -408,6 +408,7 @@ a { color: var(--rain); }
   .stars-detail .verdict { flex: none; }
 }
 .moon-line .moon-name { font-size: 13px; font-weight: 500; color: var(--soft); }
+.moon-line .nw { white-space: nowrap; }
 
 .stars.hero { background: var(--hero); border-radius: 12px; padding: 18px 16px; gap: 14px; }
 .hero-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

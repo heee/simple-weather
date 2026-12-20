@@ -359,7 +359,7 @@ ${state.failed.has(place.id) && rec ? '<div class="note" role="status">Couldn’
     return `<section class="card glass stars compact" data-act="outlook" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Stargazing. Open the star outlook for the next 7 nights">
   <div class="moon split">
     <button type="button" class="moon-btn" data-act="moon" aria-haspopup="dialog" aria-label="${esc(moon.name)} moon, ${moon.pct}% lit">${moonIcon(moon.phase, moon.fraction, 34, moon.name + ' moon')}</button>
-    <div class="left"><span class="n">Stars tonight</span><span class="s moon-line"><button type="button" class="moon-name" data-act="moon" aria-haspopup="dialog">${esc(moon.name)}</button> · ${moon.pct}% lit</span></div>
+    <div class="left"><span class="n">Stars tonight</span><span class="s moon-line"><button type="button" class="moon-name" data-act="moon" aria-haspopup="dialog">${esc(moon.name)}</button> <span class="nw">· ${moon.pct}%</span></span></div>
     <div class="wins">${col('Evening', s.tonight)}${col('Pre-dawn', s.predawn)}</div>
   </div>
   ${starsDetailHTML(m)}
