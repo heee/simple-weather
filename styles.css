@@ -106,6 +106,25 @@ a { color: var(--rain); }
   isolation: isolate;
 }
 
+/* The sky runs up behind the iPhone status bar (black-translucent). Its text is always white, so in
+   light mode a soft shade sits behind it to keep the time and battery readable on pale skies. */
+@media (prefers-color-scheme: light) {
+  body::before {
+    content: ""; position: fixed; z-index: 20; top: 0; left: 0; right: 0; pointer-events: none;
+    height: calc(env(safe-area-inset-top) + 14px);
+    background: linear-gradient(rgba(16, 32, 46, .32), rgba(16, 32, 46, 0));
+  }
+}
+
+/* Upright phone: the cards share any spare height, with their contents centred, so the page fills the screen. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .slot > .card-flip, .slot > .stars, .slot > .card { flex-grow: 1; } /* .col/.slot are display: contents upright */
+  .card-flip { display: flex; flex-direction: column; }
+  .card-flip > .flip-inner { flex: 1; grid-template-rows: 1fr; }
+  .face .snaps, .face .week-mini, .face .curve { margin-block: auto; }
+  .stars.compact, .stars.hero { justify-content: center; }
+}
+
 .content {
   position: relative;
   max-width: 520px;
@@ -412,6 +431,7 @@ a { color: var(--rain); }
 .week-mini { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .week-mini .md { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .week-mini .t { font-size: 12px; color: var(--muted); }
+.week-mini .dt { font-size: 10.5px; color: var(--muted); opacity: .75; margin-top: -4px; white-space: nowrap; }
 .week-mini .r { font-size: 11px; font-weight: 600; color: var(--rain); height: 14px; line-height: 14px; }
 .week-mini .h { font-size: 17px; font-weight: 600; }
 .week-mini .l { font-size: 14px; color: var(--muted); }

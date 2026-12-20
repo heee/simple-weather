@@ -374,17 +374,17 @@ ${state.failed.has(place.id) && rec ? '<div class="note" role="status">Couldn’
   function weekHTML(m) {
     const next = m.days.slice(1, 7);
     const cols = next.map(d => `<div class="md" role="listitem" aria-label="${d.name}: ${esc(d.label)}, high ${deg(d.hi)}, low ${deg(d.lo)}${d.pop >= 20 ? `, ${d.pop}% chance of rain` : ''}">
-      <span class="t">${d.name}</span>${icon(d.icon, 24, 1.6)}
+      <span class="t">${d.name}</span><span class="dt">${d.date}</span>${icon(d.icon, 24, 1.6)}
       <span class="r">${d.pop >= 20 ? d.pop + '%' : ''}</span>
       <span class="h">${deg(d.hi)}</span><span class="l">${deg(d.lo)}</span></div>`).join('');
     // Back: each of those days' evening stargazing window, lined up under the same day (matched by date).
     const nights = new Map(m.stars.outlook.map(n => [n.date, n]));
     const eve = next.map(d => {
       const n = nights.get(d.date), w = n && n.evening;
-      if (!w || w.none || w.noData) return `<div class="md"><span class="t">${d.name}</span><span class="na">—</span></div>`;
+      if (!w || w.none || w.noData) return `<div class="md"><span class="t">${d.name}</span><span class="dt">${d.date}</span><span class="na">—</span></div>`;
       const marks = L.slotMarks(w);
       return `<div class="md${w.best ? ' best' : ''}" role="listitem" aria-label="${d.name} evening: ${esc(w.verdict.text)}, ${clearOf(w)}% clear sky${marks.length ? ', ' + marks.map(k => MARKS[k].label).join(', ') : ''}">
-      <span class="t">${d.name}</span>${verdictMeter(w.verdict, 'stack')}<span class="pc v-${w.verdict.cls}">${clearOf(w)}%</span>
+      <span class="t">${d.name}</span><span class="dt">${d.date}</span>${verdictMeter(w.verdict, 'stack')}<span class="pc v-${w.verdict.cls}">${clearOf(w)}%</span>
       <span class="mk">${marks.map(markIcon).join('')}</span></div>`;
     }).join('');
     const flipped = state.flipped.week;
