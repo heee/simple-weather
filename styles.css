@@ -254,8 +254,8 @@ a { color: var(--rain); }
   .col-b .week { gap: 8px; }
   .col-b .week-mini .md { gap: 3px; } .col-b .week-mini .md > svg { width: 22px; height: 22px; } .col-b .week-mini .h { font-size: 16px; } .col-b .week-mini .l { font-size: 13px; }
 }
-.current { display: flex; flex-direction: column; gap: 12px; padding: 4px 21px 0 16px; }
-.current .temp { margin-left: -0.06em; } /* cancels the digits' built-in side bearing */
+.current { display: flex; flex-direction: column; gap: 12px; padding: 0 21px 0 16px; }
+.current .temp { margin-left: -0.06em; line-height: .8; } /* cancels the digits' built-in side bearing; trims the empty em-box above and below the digits */
 .current-top { display: flex; justify-content: space-between; align-items: center; }
 .temp {
   font-size: 96px; font-weight: 300; line-height: 1; letter-spacing: -3px;
@@ -290,6 +290,10 @@ a { color: var(--rain); }
 .card-flip.flipped .flip-inner { transform: rotateY(180deg); }
 .face { grid-area: 1 / 1; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .face.back { transform: rotateY(180deg); justify-content: flex-start; }
+@media not all and (orientation: landscape) and (max-height: 500px) {
+  [data-card="today"] .card { padding-top: 12px; padding-bottom: 12px; gap: 10px; }
+  [data-card="today"] .back { gap: 6px; }
+}
 .curve { display: block; width: 100%; height: auto; overflow: visible; }
 .curve .line { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; opacity: .85; }
 .curve .night { fill: color-mix(in srgb, var(--muted) 7%, transparent); }

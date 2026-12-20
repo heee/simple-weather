@@ -261,7 +261,7 @@ ${state.failed.has(place.id) && rec ? '<div class="note" role="status">Couldn’
   function dayCurveSVG(t) {
     const pts = t.curve;
     if (pts.length < 2) return '<p class="curve-empty">No hourly data for today.</p>';
-    const W = 326, H = 94, top = 30, bottom = 66;               // plot area y: top..bottom, labels below
+    const W = 326, H = 88, top = 30, bottom = 62;               // plot area y: top..bottom, labels below
     const temps = pts.map(p => p.temp), lo = Math.min(...temps), hi = Math.max(...temps), span = Math.max(4, hi - lo);
     const x = h => (h / 24) * W, y = v => bottom - (v - lo) / span * (bottom - top);
     const P = pts.map(p => [x(p.h), y(p.temp)]);
