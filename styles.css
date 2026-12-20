@@ -70,13 +70,16 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: var(--bg);
   color: var(--text);
   font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
+/* The top of the screen (iPhone status bar area) takes the sky's top colour (--status, set by app.js and
+   remembered between launches), then fades into the page background, so there is no band or seam. */
+html { background-color: var(--status, var(--bg)); }
+body { background: linear-gradient(var(--status, var(--bg)) 0, var(--bg) 70vh) no-repeat, var(--bg); }
 
 button { font-family: inherit; color: inherit; cursor: pointer; }
 a { color: var(--rain); }

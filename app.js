@@ -128,6 +128,7 @@
       if (!col || seq !== statusSeq) return;
       document.querySelectorAll('meta[name="theme-color"]').forEach(el => el.setAttribute('content', col));
       document.documentElement.style.setProperty('--status', col);
+      store.set('sw.status.' + (darkMQ.matches ? 'dark' : 'light'), col);
     });
   }
   darkMQ.addEventListener && darkMQ.addEventListener('change', syncStatusColor);
