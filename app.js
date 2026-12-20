@@ -93,6 +93,45 @@
     return `<div class="scenery${moonlit ? ' moonlit' : ''}" data-sky="${key}"${s.tint ? ` data-tint="${s.tint}"` : ''} style="--sky-light:url(img/sky/light-${s.img}.webp);--sky-dark:url(img/sky/dark-${s.img}.webp)" aria-hidden="true">${skyFX(m)}</div>`;
   }
 
+  // The iPhone status bar band is filled with the page's theme colour. Match it to the top edge of the sky
+  // in view (sampled from the image), so the sky runs up to the top of the screen without a seam.
+  const topColors = new Map();
+  function skyTopColor(url) {
+    if (topColors.has(url)) return topColors.get(url);
+    const p = new Promise(ok => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = 32; c.height = 4;
+          const x = c.getContext('2d'); x.drawImage(img, 0, 0, img.width, Math.max(4, img.height * 0.01), 0, 0, 32, 4);
+          const d = x.getImageData(0, 0, 32, 4).data; let r = 0, g = 0, b = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+          const n = d.length / 4, h = v => Math.round(v / n).toString(16).padStart(2, '0');
+          ok('#' + h(r) + h(g) + h(b));
+        } catch { ok(null); }
+      };
+      img.onerror = () => ok(null);
+      img.src = url;
+    });
+    topColors.set(url, p);
+    return p;
+  }
+  const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+  let statusSeq = 0;
+  function syncStatusColor() {
+    const page = pager.querySelectorAll('.page')[state.active], sc = page && page.querySelector('.scenery');
+    if (!sc) return;
+    const m = sc.style.getPropertyValue(darkMQ.matches ? '--sky-dark' : '--sky-light').match(/url\(\s*["']?([^"')]+)/);
+    if (!m) return;
+    const seq = ++statusSeq;
+    skyTopColor(m[1]).then(col => {
+      if (!col || seq !== statusSeq) return;
+      document.querySelectorAll('meta[name="theme-color"]').forEach(el => el.setAttribute('content', col));
+      document.documentElement.style.setProperty('--status', col);
+    });
+  }
+  darkMQ.addEventListener && darkMQ.addEventListener('change', syncStatusColor);
+
   // Light motion over the painted sky: twinkling stars on clear/partly cloudy nights, falling rain, drifting snow,
   // soft lightning in storms and wisps of cloud on windy days.
   // Only opacity and transform animate. Deterministic (seeded) so the same scene always looks the same.
@@ -453,6 +492,7 @@ ${state.failed.has(place.id) && rec ? '<div class="note" role="status">Couldn’
     if (oldFx && newFx && oldFx.dataset.key === newFx.dataset.key) newFx.replaceWith(oldFx);
     page.classList.toggle('active', idx === state.active);
     fadeScenery(page);
+    if (idx === state.active) syncStatusColor();
     crossFade(oldSky, newSky);
   }
   // When the sky changes (dawn turns to sunrise, rain to a storm), the old one fades out over the new.
@@ -479,6 +519,7 @@ ${state.failed.has(place.id) && rec ? '<div class="note" role="status">Couldn’
     if (i !== state.active && i >= 0 && i < state.places.length) {
       state.active = i;
       pager.querySelectorAll('.page').forEach((p, k) => p.classList.toggle('active', k === i)); // only the visible sky animates
+      syncStatusColor();
     }
   }, { passive: true });
 
@@ -1046,6 +1087,7 @@ ${legend}`;
       closePlaces();
       state.active = idx;
       pager.querySelectorAll('.page').forEach((p, k) => p.classList.toggle('active', k === idx));
+      syncStatusColor();
       requestAnimationFrame(() => pager.scrollTo({ left: idx * pager.clientWidth, behavior: 'smooth' }));
       return;
     }

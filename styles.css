@@ -106,26 +106,6 @@ a { color: var(--rain); }
   isolation: isolate;
 }
 
-/* The sky runs up behind the iPhone status bar (black-translucent). Its text is always white, so in
-   light mode a soft shade sits behind it to keep the time and battery readable on pale skies. */
-@media (prefers-color-scheme: light) {
-  body::before {
-    content: ""; position: fixed; z-index: 20; top: 0; left: 0; right: 0; pointer-events: none;
-    height: calc(env(safe-area-inset-top) + 14px);
-    background: linear-gradient(rgba(16, 32, 46, .32), rgba(16, 32, 46, 0));
-  }
-}
-
-/* Upright phone: spread the sections down the screen. Cards keep their natural height (a little roomier);
-   the spare height goes between sections, so the page fills the screen without hollow cards. */
-@media (orientation: portrait) and (max-width: 600px) {
-  .content { justify-content: space-between; }
-  .content > .header { margin-bottom: -4px; }
-  .face .snaps { row-gap: 10px; } .face .snap { gap: 8px; }
-  .week-mini .md { gap: 6px; }
-  .stars.compact { padding-block: 16px; }
-}
-
 .content {
   position: relative;
   max-width: 520px;
@@ -606,3 +586,19 @@ a { color: var(--rain); }
 }
 
 .units-row { display: flex; justify-content: space-between; align-items: center; background: var(--card); border-radius: 12px; padding: 6px 6px 6px 14px; font-size: 15px; font-weight: 500; }
+
+/* Upright phone: slightly larger type, icons and padding, scaled to the screen height, so the
+   content fills a tall iPhone screen without empty space inside or between cards. */
+@media (orientation: portrait) and (max-width: 600px) and (min-height: 760px) {
+  .content { gap: 18px; }
+  .temp { font-size: 108px; }
+  .is-night .temp { font-size: 88px; }
+  .cond-row { font-size: 19px; } .hl { font-size: 17px; }
+  .card { padding: 20px 18px; gap: 16px; }
+  .snap { gap: 9px; } .snap .t { font-size: 14px; } .snap .v { font-size: 23px; } .snap > svg { width: 34px; height: 34px; }
+  .stars.compact { padding: 18px; }
+  .week-mini .md { gap: 7px; } .week-mini .t { font-size: 14px; } .week-mini .dt { font-size: 11.5px; }
+  .week-mini .md > svg { width: 28px; height: 28px; } .week-mini .h { font-size: 19px; } .week-mini .l { font-size: 16px; }
+  .stars.hero { padding: 22px 18px; }
+}
+
