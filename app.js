@@ -350,17 +350,19 @@ ${state.failed.has(place.id) && rec ? '<div class="note" role="status">Couldn’
   function starsHTML(m) {
     const s = m.stars, moon = s.moon;
     // Right half: tonight's evening and the pre-dawn window, each with the meter and clear-sky %.
-    const col = (label, w) => {
-      if (!w || w.none) return `<div class="win-col"><span class="k">${label}</span><span class="na">—</span></div>`;
+    // A small icon names the window: moon = evening, sun on the horizon = pre-dawn.
+    const col = (label, ic, w) => {
+      const mark = icon(ic, 18, 1.7);
+      if (!w || w.none) return `<div class="win-col" aria-label="${label}: no data"><span class="pc na">${mark}—</span></div>`;
       const c = w.past || w.noData ? null : clearOf(w), marks = L.slotMarks(w);
       return `<div class="win-col v-${w.verdict.cls}" aria-label="${label}: ${esc(w.verdict.text)}${c != null ? `, ${c}% clear sky` : ''}${marks.length ? ', ' + marks.map(k => MARKS[k].label).join(', ') : ''}">
-        <span class="k">${label}</span>${verdictMeter(w.verdict, 'stack')}<span class="pc">${c != null ? c + '%' : esc(w.verdict.text.split(' · ')[0])}</span></div>`;
+        ${verdictMeter(w.verdict, 'stack')}<span class="pc">${mark}${c != null ? c + '%' : esc(w.verdict.text.split(' · ')[0])}</span></div>`;
     };
     return `<section class="card glass stars compact" data-act="outlook" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Stargazing. Open the star outlook for the next 7 nights">
   <div class="moon split">
     <button type="button" class="moon-btn" data-act="moon" aria-haspopup="dialog" aria-label="${esc(moon.name)} moon, ${moon.pct}% lit">${moonIcon(moon.phase, moon.fraction, 34, moon.name + ' moon')}</button>
     <div class="left"><span class="n">Stars tonight</span><span class="s moon-line"><button type="button" class="moon-name" data-act="moon" aria-haspopup="dialog">${esc(moon.name)}</button> <span class="nw">· ${moon.pct}%</span></span></div>
-    <div class="wins">${col('Evening', s.tonight)}${col('Pre-dawn', s.predawn)}</div>
+    <div class="wins">${col('Evening', 'moon', s.tonight)}${col('Pre-dawn', 'sunrise', s.predawn)}</div>
   </div>
   ${starsDetailHTML(m)}
 </section>`;

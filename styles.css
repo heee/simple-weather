@@ -354,13 +354,13 @@ a { color: var(--rain); }
 .moon.split .left { flex: 1; min-width: 0; }
 .moon.split .left .n { display: block; }
 .moon.split .wins { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; text-align: center; }
-.win-col { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.win-col .k { font-size: 12px; color: var(--muted); }
+.win-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .win-col .verdict.stack > span:last-child { display: none; }
 .win-col .verdict.stack .meter { height: 14px; gap: 2px; }
 .win-col .verdict.stack .meter i { width: 4px; border-radius: 1.5px; }
 .win-col .verdict.stack .meter i:nth-child(1) { height: 5px; } .win-col .verdict.stack .meter i:nth-child(2) { height: 8px; } .win-col .verdict.stack .meter i:nth-child(3) { height: 11px; } .win-col .verdict.stack .meter i:nth-child(4) { height: 14px; }
-.win-col .pc { font-size: 16px; font-weight: 500; }
+.win-col .pc { font-size: 16px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+.win-col .pc svg { color: var(--muted); flex: none; }
 .win-col .na { color: var(--muted); }
 .stars-detail { display: none; }
 /* Next Starship launch: whole card opens the webcast. */
