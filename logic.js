@@ -514,41 +514,109 @@
 
   /* ---------- next Starship launch (Launch Library 2 data) ---------- */
 
-  const LAUNCH_AHEAD = 14 * 24 * HOUR, LAUNCH_AFTER = 2 * HOUR;
-  // The next Starship launch within 14 days (kept on screen until 2 h after its target time), or null.
-  function pickStarship(results, now) {
-    const list = (results || []).filter(l => {
-      const rocket = (l.rocket && l.rocket.configuration && (l.rocket.configuration.full_name || l.rocket.configuration.name)) || '';
-      const t = Date.parse(l.net);
-      return /starship/i.test(rocket + ' ' + (l.name || '')) && !isNaN(t) && t > now - LAUNCH_AFTER && t < now + LAUNCH_AHEAD;
-    }).sort((a, b) => Date.parse(a.net) - Date.parse(b.net));
-    return list[0] || null;
+  const LAUNCH_AHEAD = 14 * DAY, LAUNCH_AFTER = 2 * HOUR, FLIGHT_MAX = 3 * DAY, CATCH_BEFORE = HOUR, CATCH_AFTER = 90 * MIN;
+  const FINAL = new Set(['SUCCESS', 'FAILURE', 'PARTIAL FAILURE']), FLYING = new Set(['IN FLIGHT', 'DEPLOYED']);
+  const abbrevOf = l => String((l.status && l.status.abbrev) || '').toUpperCase();
+
+  // ISO 8601 duration as used in launch timelines ("PT22H32M9S", "-PT50M", "P1DT2H") in ms, or null.
+  function isoDur(s) {
+    const m = /^(-)?P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?)?$/.exec(String(s || ''));
+    if (!m) return null;
+    return (m[1] ? -1 : 1) * ((+m[2] || 0) * DAY + (+m[3] || 0) * HOUR + (+m[4] || 0) * MIN + Math.round((+m[5] || 0) * 1000));
   }
 
-  // Display fields for the launch card, times in the city's time zone.
+  // The ship's return (catch, landing or splashdown) after liftoff: from Launch Library's events list (its own time
+  // and streams; not linked to the launch, so matched by time), else from the launch's own timeline.
+  // Only one still worth showing: not more than 90 min past.
+  function shipReturn(l, events, now) {
+    const t0 = Date.parse(l.net);
+    const kind = s => /catch/i.test(s) ? 'catch' : /splash/i.test(s) ? 'splashdown' : /landing/i.test(s) ? 'landing' : null;
+    const out = [];
+    for (const e of events || []) {
+      const t = Date.parse(e.date), k = kind(e.name || '');
+      if (!k || !/starship/i.test(e.name) || /booster|super heavy/i.test(e.name) || isNaN(t) || t < t0 + 10 * MIN || t > t0 + FLIGHT_MAX) continue;
+      out.push({ kind: k, t, vid_urls: e.vid_urls || [] });
+    }
+    if (!out.length) {
+      const steps = (l.timeline || []).filter(x => /^starship (catch|landing)$|splashdown/i.test(x.type || '') && isoDur(x.rel) > 10 * MIN);
+      const last = steps[steps.length - 1];
+      if (last) out.push({ kind: kind(last.type), t: t0 + isoDur(last.rel), vid_urls: [] });
+    }
+    return out.filter(x => x.t + CATCH_AFTER > now).sort((a, b) => a.t - b.t)[0] || null;
+  }
+
+  // The Starship flight to show, or null: the next launch within 14 days, or one already flying: on screen for
+  // 2 h after liftoff, until 90 min after the ship's return, or while still in flight (up to 3 days).
+  // The result is a copy of the launch with `next` set to the ship's return, if known.
+  function pickStarship(results, now, events) {
+    const list = [];
+    for (const l of results || []) {
+      const rocket = (l.rocket && l.rocket.configuration && (l.rocket.configuration.full_name || l.rocket.configuration.name)) || '';
+      const t = Date.parse(l.net);
+      if (!/starship/i.test(rocket + ' ' + (l.name || '')) || isNaN(t) || t > now + LAUNCH_AHEAD || t < now - FLIGHT_MAX) continue;
+      const next = t < now + LAUNCH_AFTER ? shipReturn(l, events, now) : null;
+      // Still flying: past liftoff, not final, and not past the end of its timeline.
+      const end = Math.max(0, ...(l.timeline || []).map(x => isoDur(x.rel) || 0));
+      const flying = FLYING.has(abbrevOf(l)) && (!end || now < t + end + CATCH_AFTER);
+      if (t > now || now < t + LAUNCH_AFTER || next || flying) list.push({ ...l, next });
+    }
+    return list.sort((a, b) => Date.parse(a.net) - Date.parse(b.net))[0] || null;
+  }
+
+  // "3d 05h", "2h 17m", "17 min" (minutes rounded up for a countdown, down for elapsed time).
+  function dur(ms, up) {
+    ms = Math.max(0, ms);
+    const pad = n => String(n).padStart(2, '0');
+    if (ms >= DAY) return `${Math.floor(ms / DAY)}d ${pad(Math.floor(ms / HOUR) % 24)}h`;
+    if (ms >= HOUR) return `${Math.floor(ms / HOUR)}h ${pad(Math.floor(ms / MIN) % 60)}m`;
+    return `${up ? Math.max(1, Math.ceil(ms / MIN)) : Math.floor(ms / MIN)} min`;
+  }
+
+  // The stream to link: official webcast first, then Launch Library's own priority.
+  function bestStream(vids) {
+    const rank = v => (/^official/i.test((v.type && v.type.name) || '') ? 0 : 1000) + (v.priority ?? 99);
+    return (vids || []).filter(v => v && v.url).sort((a, b) => rank(a) - rank(b))[0] || null;
+  }
+
+  // Display fields for the launch card, times in the city's time zone. Phases:
+  //   pre     before liftoff: countdown (stream live → "Liftoff in …")
+  //   liftoff first 2 h: mission clock, live
+  //   coast   in orbit: countdown to the ship's return, or mission clock if none is known
+  //   return  1 h before to 90 min after the ship's return: live
   function launchInfo(l, now, tz) {
-    const t = Date.parse(l.net), left = t - now;
+    const t0 = Date.parse(l.net), left = t0 - now, next = l.next || null;
     const part = String(l.name || '').split('|').pop().trim();
     const flight = part.match(/flight\s*(\d+)/i);
     const title = flight ? 'Starship Flight ' + flight[1] : /starship/i.test(part) ? part : 'Starship ' + part;
     const site = String((l.pad && l.pad.location && l.pad.location.name) || '').replace(/^SpaceX\s+/i, '').replace(/,\s*(USA|United States)$/i, '').trim();
-    const st = String((l.status && l.status.abbrev) || '').toUpperCase();
-    const status = st === 'GO' ? 'go' : st === 'SUCCESS' || st === 'FAILURE' || st === 'PARTIAL FAILURE' ? 'done' : st === 'IN FLIGHT' ? 'flight' : st === 'HOLD' ? 'hold' : 'tbd';
-    const vids = (l.vid_urls || l.vidURLs || []).filter(v => v && v.url).sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
-    const url = vids.length ? vids[0].url : 'https://www.spacex.com/launches/';
+    const st = abbrevOf(l);
+    let status = st === 'GO' ? 'go' : FINAL.has(st) ? 'done' : FLYING.has(st) ? 'flight' : st === 'HOLD' ? 'hold' : 'tbd';
+    const stamp = t => `${monthDay(t, tz) === monthDay(now, tz) ? 'Today' : `${parts(t, tz).wd} ${monthDay(t, tz)}`} · ${time(t, tz)}`;
+    const RET = { catch: ['Ship catch', 'Catch'], landing: ['Ship landing', 'Landing'], splashdown: ['Splashdown', 'Splashdown'] };
+    let phase, label, countdown, live = false, when = stamp(t0), vids = l.vid_urls;
+    if (left > 0) {
+      phase = 'pre'; live = !!l.webcast_live;
+      label = live ? `Liftoff in ${dur(left, true)}` : status === 'go' ? 'Go for launch' : status === 'hold' ? 'On hold' : 'Date tentative';
+      countdown = live ? 'Live now' : dur(left, true);
+    } else if (next && now >= next.t - CATCH_BEFORE) {
+      const [name, verb] = RET[next.kind];  // after the return: "Catch 13 min ago"
+      phase = 'return'; live = true; status = 'flight'; when = `${name} · ${stamp(next.t)}`;
+      label = now < next.t ? `${verb} in ${dur(next.t - now, true)}` : now - next.t < MIN ? `${verb} now` : `${verb} ${dur(now - next.t)} ago`;
+      countdown = 'Live now';
+      if (next.vid_urls.length) vids = next.vid_urls;
+    } else if (-left < LAUNCH_AFTER) {
+      phase = 'liftoff'; live = true;
+      label = st === 'SUCCESS' ? 'Success' : st === 'FAILURE' || st === 'PARTIAL FAILURE' ? 'Mission ended' : `T+ ${dur(-left)}`;
+      countdown = 'Live now';
+    } else {
+      phase = 'coast'; status = 'flight'; label = 'In orbit';
+      if (next) { when = `${RET[next.kind][0]} · ${stamp(next.t)}`; countdown = dur(next.t - now, true); if (next.vid_urls.length) vids = next.vid_urls; }
+      else countdown = `T+ ${clock(-left)}`;
+    }
+    const v = bestStream(vids), url = v ? v.url : 'https://www.spacex.com/launches/';
     let host = 'spacex.com'; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* keep */ }
-    const live = !!l.webcast_live || (left <= 0 && left > -LAUNCH_AFTER);
-    const d = Math.floor(left / (24 * HOUR)), h = Math.floor(left / HOUR) % 24, mi = Math.max(0, Math.ceil(left / MIN) % 60);
-    const countdown = live ? 'Live now' : left >= 24 * HOUR ? `${d}d ${String(h).padStart(2, '0')}h`
-      : left >= HOUR ? `${Math.floor(left / HOUR)}h ${String(Math.floor(left / MIN) % 60).padStart(2, '0')}m` : `${Math.max(1, Math.ceil(left / MIN))} min`;
-    const p = parts(t, tz), date = monthDay(t, tz) === monthDay(now, tz) ? 'Today' : `${p.wd} ${monthDay(t, tz)}`;
-    // One status line above the countdown: confirmation before liftoff, mission clock after.
-    const since = Math.max(0, Math.floor(-left / MIN));
-    const label = st === 'SUCCESS' ? 'Success' : st === 'FAILURE' || st === 'PARTIAL FAILURE' ? 'Mission ended'
-      : live ? (since >= 60 ? `T+ ${Math.floor(since / 60)}h ${String(since % 60).padStart(2, '0')}m` : `T+ ${since} min`)
-      : status === 'go' ? 'Go for launch' : status === 'hold' ? 'On hold' : 'Date tentative';
-    return { title, site, status, url, host, live, countdown, label, when: `${date} · ${time(t, tz)}` };
+    return { title, site, status, phase, url, host, live, countdown, label, when };
   }
 
-  root.SWLogic = { pickStarship, launchInfo, nextPhases, slotMarks, shareText, placeQueries, placeMatches, rankPlaces, build, parts, time, span, group, sunPhase, skyScene, label, iconName, compass, phaseName, verdict, cloudClass, hazeClass, moonEvents };
+  root.SWLogic = { pickStarship, launchInfo, isoDur, nextPhases, slotMarks, shareText, placeQueries, placeMatches, rankPlaces, build, parts, time, span, group, sunPhase, skyScene, label, iconName, compass, phaseName, verdict, cloudClass, hazeClass, moonEvents };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -556,30 +556,41 @@ ${state.failed.has(place.id) && rec ? '<div class="note" role="status">Couldn’
   const lastTry = new Map(); // place id -> time of the last attempt, so failures retry every 5 min, not every minute
   /* ---------- next Starship launch ---------- */
 
-  // Launch Library 2 (The Space Devs): free, about 15 requests an hour. Checked every 3 h, kept for offline use.
+  // Launch Library 2 (The Space Devs): free, about 15 requests an hour, kept for offline use. Launches (a flight
+  // stays listed while it is in orbit) plus events (the ship's catch is a separate event with its own time and
+  // streams). Checked every 3 h; every 20 min from 6 h before liftoff until the flight is over (2 requests each).
   const LAUNCH_URL = 'https://ll.thespacedevs.com/2.3.0/launches/upcoming/?search=starship&limit=5&mode=detailed';
-  const LAUNCH_EVERY = 3 * HOUR, LAUNCH_RETRY = 30 * MIN;
+  const EVENTS_URL = 'https://ll.thespacedevs.com/2.3.0/events/upcoming/?search=starship&limit=10';
+  const LAUNCH_EVERY = 3 * HOUR, LAUNCH_HOT = 20 * MIN, LAUNCH_RETRY = 20 * MIN;
   let launchRec = store.get('sw.launch', null), launchTry = 0;
+  const pickLaunch = now => launchRec && L.pickStarship(launchRec.results, now, launchRec.events);
   async function refreshLaunch() {
-    const now = Date.now();
-    if ((launchRec && now - launchRec.fetchedAt < LAUNCH_EVERY) || now - launchTry < LAUNCH_RETRY) return;
+    const now = Date.now(), cur = pickLaunch(now);
+    const every = cur && Date.parse(cur.net) - now < 6 * HOUR ? LAUNCH_HOT : LAUNCH_EVERY;
+    if ((launchRec && now - launchRec.fetchedAt < every) || now - launchTry < LAUNCH_RETRY) return;
     launchTry = now;
     try {
-      const data = await getJSON(LAUNCH_URL);
+      const [data, ev] = await Promise.all([getJSON(LAUNCH_URL), getJSON(EVENTS_URL).catch(() => null)]);
       if (!data || !Array.isArray(data.results)) throw new Error('Bad launch data');
-      launchRec = { fetchedAt: now, results: data.results.map(l => ({ name: l.name, net: l.net, status: l.status, pad: l.pad,
-        rocket: l.rocket, vid_urls: l.vid_urls || l.vidURLs, webcast_live: l.webcast_live })) };
+      // Keep events seen in the last 3 days even if the list drops them once they start.
+      const fresh = ev && Array.isArray(ev.results) ? ev.results.map(e => ({ id: e.id, name: e.name, date: e.date, vid_urls: e.vid_urls || [] })) : null;
+      const kept = ((launchRec && launchRec.events) || []).filter(e => Date.parse(e.date) > now - 3 * 24 * HOUR && !(fresh || []).some(f => f.id === e.id));
+      launchRec = { fetchedAt: now,
+        results: data.results.map(l => ({ name: l.name, net: l.net, status: l.status, pad: l.pad, rocket: l.rocket,
+          vid_urls: l.vid_urls || l.vidURLs, webcast_live: l.webcast_live,
+          timeline: (l.timeline || []).map(x => ({ rel: x.relative_time, type: x.type && x.type.abbrev })) })),
+        events: fresh ? fresh.concat(kept) : ((launchRec && launchRec.events) || []) };
       store.set('sw.launch', launchRec);
       renderAll();
     } catch { /* keep the saved one */ }
   }
 
   function launchHTML(m) {
-    const l = launchRec && L.pickStarship(launchRec.results, Date.now());
+    const l = pickLaunch(Date.now());
     if (!l) return '';
     const x = L.launchInfo(l, Date.now(), m.tz);
     return `<a class="card glass launch${x.live ? ' live' : ''}" href="${esc(x.url)}" target="_blank" rel="noopener"
-  aria-label="${esc(`${x.title}, ${x.label}, ${x.when}${x.site ? ', ' + x.site : ''}. ${x.live ? 'Live now.' : 'Launch in ' + x.countdown + '.'} Watch live on ${x.host}`)}">
+  aria-label="${esc(`${x.title}, ${x.label}, ${x.when}${x.site ? ', ' + x.site : ''}. ${x.countdown}. Watch live on ${x.host}`)}">
   <div class="row">
     <span class="ic" aria-hidden="true"><img src="img/starship.webp" width="44" height="44" alt=""></span>
     <div class="mid"><span class="n">${esc(x.title)}</span><span class="s">${esc(x.when)}${x.site ? ` · <span class="nw">${esc(x.site)}</span>` : ''}</span></div>

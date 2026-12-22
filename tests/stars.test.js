@@ -291,6 +291,59 @@ check('launch: picks the next Starship within 14 days and formats it in the city
   assert.strictEqual(L.launchInfo({ ...l, status: { abbrev: 'TBD' }, vid_urls: [] }, now, TZ).url, 'https://www.spacex.com/launches/');
 });
 
+check('launch: follows a flight into orbit and on to the ship catch (Flight 16, Dec 2026)', () => {
+  // Shapes as stored by the app, values from Launch Library 2 on 22 Dec 2026.
+  const official = { priority: 10, type: { name: 'Official Webcast' }, url: 'https://x.com/i/broadcasts/2YRrVkRznZoApm' };
+  const launch = { name: 'Starship | Starlink Group 31-3 (Starship Flight 16)', net: '2026-12-21T21:13:57Z', status: { abbrev: 'Deployed' },
+    rocket: { configuration: { full_name: 'Starship' } }, pad: { location: { name: 'SpaceX Starbase, TX, USA' } },
+    vid_urls: [{ priority: 9, type: { name: 'Unofficial Re-stream' }, url: 'https://www.youtube.com/watch?v=sZ1Q-9AcoAs' }, official],
+    timeline: [{ rel: 'P0D', type: 'Liftoff' }, { rel: 'PT6M29S', type: 'Stage 1 Landing' }, { rel: 'PT22H32M8S', type: 'Starship Landing' }, { rel: 'PT22H32M9S', type: 'Starship Catch' }] };
+  const later = { name: 'Starship | Starlink Group 30-1 (Starship Flight 17)', net: '2027-01-31T00:00:00Z', status: { abbrev: 'TBD' }, rocket: { configuration: { full_name: 'Starship' } } };
+  const events = [{ id: 1584, name: 'Starship Ship 43 RTLS Catch Attempt', date: '2026-12-22T19:46:06Z',
+    vid_urls: [{ priority: 12, type: { name: 'Unofficial Webcast' }, url: 'https://www.youtube.com/watch?v=rxC6JHX25Do' }, official] }];
+  const show = (iso, ev = events) => { const l = L.pickStarship([launch, later], at(iso), ev); return l && L.launchInfo(l, at(iso), TZ); };
+
+  assert.strictEqual(L.isoDur('PT22H32M9S'), (22 * 3600 + 32 * 60 + 9) * 1000);
+  assert.strictEqual(L.isoDur('-PT50M'), -50 * 60000);
+  assert.strictEqual(L.isoDur('P1DT2H'), 26 * 3600000);
+
+  let x = show('2026-12-22T14:49:00Z');                       // the morning after: in orbit, catch this afternoon
+  assert.strictEqual(x.title, 'Starship Flight 16');
+  assert.strictEqual(x.phase, 'coast');
+  assert.strictEqual(x.label, 'In orbit');
+  assert.strictEqual(x.when, 'Ship catch · Today · 1:46 pm');
+  assert.strictEqual(x.countdown, '4h 57m');
+  assert.strictEqual(x.live, false);
+  assert.strictEqual(x.host, 'x.com', 'official webcast first');
+
+  x = show('2026-12-22T19:00:00Z');                           // an hour out: live
+  assert.strictEqual(x.phase, 'return');
+  assert.strictEqual(x.label, 'Catch in 47 min');
+  assert.strictEqual(x.countdown, 'Live now');
+  assert.ok(x.live);
+  assert.strictEqual(show('2026-12-22T20:00:00Z').label, 'Catch 13 min ago');
+  assert.strictEqual(show('2026-12-22T21:10:00Z').label, 'Catch 1h 23m ago', 'still up 84 min after');
+  assert.strictEqual(show('2026-12-22T21:30:00Z'), null, 'gone 90 min after the catch (Flight 17 is more than 14 days out)');
+
+  // No catch event listed: the launch timeline still gives the time.
+  x = show('2026-12-22T14:49:00Z', []);
+  assert.strictEqual(x.when, 'Ship catch · Today · 1:46 pm');
+  assert.strictEqual(x.host, 'x.com');
+
+  // Liftoff day: unchanged, then in orbit once the 2 h launch window is over.
+  assert.strictEqual(show('2026-12-21T21:30:00Z').label, 'T+ 16 min');
+  assert.strictEqual(show('2026-12-21T23:30:00Z').label, 'In orbit');
+  assert.strictEqual(show('2026-12-21T23:30:00Z').when, 'Ship catch · Tue Dec 22 · 1:46 pm');
+
+  // Stream already live before liftoff.
+  x = L.launchInfo({ ...launch, status: { abbrev: 'Go' }, webcast_live: true }, at('2026-12-21T21:01:00Z'), TZ);
+  assert.strictEqual(x.label, 'Liftoff in 13 min');
+  assert.strictEqual(x.countdown, 'Live now');
+
+  // Status final with no return pending: gone after the launch window.
+  assert.strictEqual(L.pickStarship([{ ...launch, status: { abbrev: 'Success' } }], at('2026-12-22T21:30:00Z'), []), null);
+});
+
 // ---- share text ----
 check('share text: next Great window, else best, else none', () => {
   const w = (kind, score, text, extra = {}) => ({ kind, start: at('2026-10-24T10:00:00Z'), when: kind === 'tonight' ? '7:05 pm – 1 am' : '4:30 – 6:10 am', cloud: 5, verdict: { score, text }, ...extra });
